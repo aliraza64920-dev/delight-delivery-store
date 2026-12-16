@@ -9,7 +9,7 @@ const inputSchema = z.object({
     .toLowerCase()
     .email("Please enter a valid email address")
     .max(254, "That email address is too long"),
-  source: z.string().trim().max(40).optional(),
+  source: z.enum(["site_band", "newsletter_band"]).optional(),
 });
 
 export const subscribeNewsletter = createServerFn({ method: "POST" })
