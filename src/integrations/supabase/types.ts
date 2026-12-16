@@ -27,6 +27,7 @@ export type Database = {
           postal_code: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           address: string
           city: string
@@ -60,6 +61,7 @@ export type Database = {
           fee: number
           id: string
         }
+        ComputedFields: never
         Insert: {
           available?: boolean
           city: string
@@ -84,6 +86,7 @@ export type Database = {
           phone: string | null
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           coupon_id: string
           created_at?: string
@@ -140,6 +143,7 @@ export type Database = {
           usage_limit: number | null
           used_count: number
         }
+        ComputedFields: never
         Insert: {
           assigned_email?: string | null
           assigned_phone?: string | null
@@ -189,6 +193,7 @@ export type Database = {
           id: string
           source: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email: string
@@ -214,6 +219,7 @@ export type Database = {
           sku: string
           unit_price: number
         }
+        ComputedFields: never
         Insert: {
           id?: string
           line_total: number
@@ -261,6 +267,7 @@ export type Database = {
           order_id: string
           print_count: number
         }
+        ComputedFields: never
         Insert: {
           courier?: string | null
           courier_tracking?: string | null
@@ -297,6 +304,7 @@ export type Database = {
           order_id: string
           status: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -349,6 +357,7 @@ export type Database = {
           updated_at: string
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           access_token?: string
           address: string
@@ -430,12 +439,13 @@ export type Database = {
           sale_price: number | null
           sku: string
           slug: string
-          specifications: Json
+          specifications: NonNullable<Json>
           stock_quantity: number
           subcategory: string | null
           updated_at: string
           whats_included: string[]
         }
+        ComputedFields: never
         Insert: {
           age_range: string
           brand: string
@@ -460,7 +470,7 @@ export type Database = {
           sale_price?: number | null
           sku: string
           slug: string
-          specifications?: Json
+          specifications?: NonNullable<Json>
           stock_quantity?: number
           subcategory?: string | null
           updated_at?: string
@@ -490,7 +500,7 @@ export type Database = {
           sale_price?: number | null
           sku?: string
           slug?: string
-          specifications?: Json
+          specifications?: NonNullable<Json>
           stock_quantity?: number
           subcategory?: string | null
           updated_at?: string
@@ -506,6 +516,7 @@ export type Database = {
           id: string
           phone: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email?: string | null
@@ -533,6 +544,7 @@ export type Database = {
           updated_at: string
           whatsapp_number: string
         }
+        ComputedFields: never
         Insert: {
           cod_enabled?: boolean
           cod_stock_policy?: string
@@ -561,6 +573,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           role: Database["public"]["Enums"]["app_role"]
@@ -579,6 +592,7 @@ export type Database = {
           product_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           product_id: string
