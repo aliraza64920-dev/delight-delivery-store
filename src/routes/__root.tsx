@@ -6,6 +6,7 @@ import {
   useRouter,
   HeadContent,
   Scripts,
+  useRouterState,
   type ErrorComponentProps,
 } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
@@ -102,19 +103,26 @@ function WishlistSync() {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  const isAdminRoute = useRouterState({
+    select: (state) => state.location.pathname === "/admin" || state.location.pathname.startsWith("/admin/"),
+  });
   return (
     <QueryClientProvider client={queryClient}>
         <AuthProvider>
           <WishlistSync />
-          <TopTicker />
-          <Header />
+          {!isAdminRoute && <>
+            <TopTicker />
+            <Header />
+          </>}
           <main className="min-h-[60vh]">
             <Outlet />
           </main>
-          <TrustMarquee />
-          <NewsletterBand />
-          <Footer />
-          <WhatsAppFloat />
+          {!isAdminRoute && <>
+            <TrustMarquee />
+            <NewsletterBand />
+            <Footer />
+            <WhatsAppFloat />
+          </>}
           <Toaster position="top-center" richColors />
         </AuthProvider>
     </QueryClientProvider>
