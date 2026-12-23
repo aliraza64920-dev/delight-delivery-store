@@ -91,7 +91,7 @@ export function ScrollHero() {
                 className={cn(
                   "absolute inset-0 flex flex-col bg-gradient-to-br px-5 py-5 transition-all duration-700 ease-out sm:px-6 md:grid md:grid-cols-[1.02fr_0.98fr] md:items-center md:gap-10 md:px-12 md:py-8 lg:px-16",
                   panel.backdrop,
-                  isActive ? "translate-y-0 opacity-100" : index < activePanel ? "-translate-y-5 opacity-0" : "translate-y-5 opacity-0",
+                  isActive ? "translate-y-0 opacity-100 pointer-events-auto z-10" : index < activePanel ? "-translate-y-5 opacity-0 pointer-events-none z-0" : "translate-y-5 opacity-0 pointer-events-none z-0",
                 )}
                 aria-hidden={!isActive}
               >
