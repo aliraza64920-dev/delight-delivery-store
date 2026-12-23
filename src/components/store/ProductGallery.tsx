@@ -5,8 +5,7 @@ import { COLOR_BG } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 
-const MIN_ZOOM = 1;
-const MAX_ZOOM = 4;
+const MAX_ZOOM = 1.5;
 
 type GalleryProps = {
   images: string[];
@@ -22,7 +21,9 @@ export function ProductGallery({ images, name, emoji, color }: GalleryProps) {
   const [fullscreen, setFullscreen] = useState(false);
   const frameRef = useRef<HTMLDivElement>(null);
   const pointers = useRef(new Map<number, { x: number; y: number }>());
-  const pinchStart = useRef<{ dist: number; zoom: number } | null>(null);
+  const suppressClick = useRef(false);
+  const imageRef = useRef<HTMLImageElement>(null);
+  const [imageSize, setImageSize] = useState<{ src: string; width: number; height: number } | null>(null);
   const panStart = useRef<{ x: number; y: number; ox: number; oy: number } | null>(null);
 
   const resetView = useCallback(() => {
@@ -38,83 +39,53 @@ export function ProductGallery({ images, name, emoji, color }: GalleryProps) {
     return { x: Math.min(maxX, Math.max(-maxX, o.x)), y: Math.min(maxY, Math.max(-maxY, o.y)) };
   };
 
-  const applyZoom = (next: number, cx?: number, cy?: number) => {
-    const z = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, next));
-    const el = frameRef.current;
-    setZoom(z);
-    setOffset((prev) => {
-      let o = prev;
-      if (el && cx !== undefined && cy !== undefined) {
-        const rect = el.getBoundingClientRect();
-        const px = cx - rect.left - rect.width / 2;
-        const py = cy - rect.top - rect.height / 2;
-        const k = z / (zoom || 1);
-        o = { x: px - (px - prev.x) * k, y: py - (py - prev.y) * k };
-      }
-      return clampOffset(z, o);
-    });
+  const zoomIn = () => {
+    const image = imageRef.current;
+    if (!image?.naturalWidth || !image.naturalHeight) return;
+    // object-contain preserves the source ratio; never magnify beyond source pixels.
+    const rect = image.getBoundingClientRect();
+    const fittedScale = Math.min(rect.width / zoom / image.naturalWidth, rect.height / zoom / image.naturalHeight);
+    setZoom(Math.min(MAX_ZOOM, Math.max(1, 1 / fittedScale)));
+    setOffset({ x: 0, y: 0 });
   };
 
-  // Wheel zoom (desktop) — non-passive so page doesn't scroll
-  useEffect(() => {
-    const el = frameRef.current;
-    if (!el) return;
-    const onWheel = (e: WheelEvent) => {
-      e.preventDefault();
-      const dy = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 100 : 1);
-      setZoom((z) => {
-        const next = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, z * Math.exp(-dy * 0.0018)));
-        setOffset((prev) => {
-          const rect = el.getBoundingClientRect();
-          const px = e.clientX - rect.left - rect.width / 2;
-          const py = e.clientY - rect.top - rect.height / 2;
-          const k = next / z;
-          return clampOffset(next, { x: px - (px - prev.x) * k, y: py - (py - prev.y) * k });
-        });
-        return next;
-      });
-    };
-    el.addEventListener("wheel", onWheel, { passive: false });
-    return () => el.removeEventListener("wheel", onWheel);
-  }, [fullscreen]);
+  const toggleZoom = () => {
+    if (suppressClick.current) {
+      suppressClick.current = false;
+      return;
+    }
+    if (zoom > 1) resetView();
+    else zoomIn();
+  };
 
   const onPointerDown = (e: React.PointerEvent) => {
-    (e.target as HTMLElement).setPointerCapture?.(e.pointerId);
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    e.currentTarget.setPointerCapture(e.pointerId);
     pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    if (pointers.current.size === 2) {
-      const [a, b] = [...pointers.current.values()];
-      if (!a || !b) return;
-      pinchStart.current = { dist: Math.hypot(a.x - b.x, a.y - b.y), zoom };
+    if (pointers.current.size > 1) {
+      suppressClick.current = true;
       panStart.current = null;
     } else {
+      suppressClick.current = false;
       panStart.current = { x: e.clientX, y: e.clientY, ox: offset.x, oy: offset.y };
     }
   };
 
   const onPointerMove = (e: React.PointerEvent) => {
-    if (!pointers.current.has(e.pointerId)) return;
-    pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    if (pointers.current.size === 2 && pinchStart.current) {
-      const [a, b] = [...pointers.current.values()];
-      if (!a || !b) return;
-      const dist = Math.hypot(a.x - b.x, a.y - b.y);
-      const cx = (a.x + b.x) / 2;
-      const cy = (a.y + b.y) / 2;
-      applyZoom(pinchStart.current.zoom * (dist / pinchStart.current.dist), cx, cy);
-    } else if (panStart.current && zoom > 1) {
-      setOffset(clampOffset(zoom, { x: panStart.current.ox + (e.clientX - panStart.current.x), y: panStart.current.oy + (e.clientY - panStart.current.y) }));
+    const start = panStart.current;
+    if (!pointers.current.has(e.pointerId) || !start) return;
+    const dx = e.clientX - start.x;
+    const dy = e.clientY - start.y;
+    if (Math.hypot(dx, dy) > 6) suppressClick.current = true;
+    if (zoom > 1 && suppressClick.current) {
+      setOffset(clampOffset(zoom, { x: start.ox + dx, y: start.oy + dy }));
     }
   };
 
   const onPointerUp = (e: React.PointerEvent) => {
     pointers.current.delete(e.pointerId);
-    if (pointers.current.size < 2) pinchStart.current = null;
+    if (e.type === "pointercancel") suppressClick.current = true;
     if (pointers.current.size === 0) panStart.current = null;
-  };
-
-  const onDoubleClick = (e: React.MouseEvent) => {
-    if (zoom > 1) resetView();
-    else applyZoom(2.5, e.clientX, e.clientY);
   };
 
   const go = (dir: 1 | -1) => {
@@ -125,7 +96,7 @@ export function ProductGallery({ images, name, emoji, color }: GalleryProps) {
   useEffect(() => {
     if (!fullscreen) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setFullscreen(false);
+      if (e.key === "Escape") { setFullscreen(false); resetView(); }
       if (e.key === "ArrowRight") go(1);
       if (e.key === "ArrowLeft") go(-1);
     };
@@ -140,22 +111,24 @@ export function ProductGallery({ images, name, emoji, color }: GalleryProps) {
     <div
       ref={frameRef}
       className={cn("relative flex aspect-square w-full items-center justify-center overflow-hidden select-none", bg, zoom > 1 ? "cursor-grab" : "cursor-zoom-in")}
-      style={{ touchAction: "none" }}
+      style={{ touchAction: zoom > 1 ? "none" : "pan-y" }}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
       onPointerCancel={onPointerUp}
-      onDoubleClick={onDoubleClick}
+      onClick={toggleZoom}
       role="img"
       aria-label={name}
     >
       {current ? (
         <img
+          ref={imageRef}
           src={current}
+          onLoad={(e) => setImageSize({ src: current, width: e.currentTarget.naturalWidth, height: e.currentTarget.naturalHeight })}
           alt={name}
           draggable={false}
-          className="h-full w-full object-contain transition-transform duration-100 ease-out"
-          style={{ transform: `translate(${offset.x}px, ${offset.y}px) scale(${zoom})` }}
+          className="h-full w-full object-contain transition-transform duration-200 ease-out motion-reduce:transition-none"
+          style={{ transform: `translate(${offset.x}px, ${offset.y}px) scale(${zoom})`, maxWidth: imageSize?.src === current ? imageSize.width : undefined, maxHeight: imageSize?.src === current ? imageSize.height : undefined }}
         />
       ) : (
         <span className="text-[8rem]" role="img" aria-label={name}>{emoji}</span>
@@ -169,8 +142,8 @@ export function ProductGallery({ images, name, emoji, color }: GalleryProps) {
         <div className="soft-card relative overflow-hidden">
           {stage}
           <div className="absolute right-3 top-3 flex gap-2">
-            <Button size="icon" variant="secondary" title="Zoom in" aria-label="Zoom in" onClick={() => applyZoom(zoom + 0.5)} className="rounded-full bg-card/90 shadow"><ZoomIn /></Button>
-            <Button size="icon" variant="secondary" title="Zoom out" aria-label="Zoom out" onClick={() => applyZoom(zoom - 0.5)} disabled={zoom <= 1} className="rounded-full bg-card/90 shadow"><ZoomOut /></Button>
+            <Button size="icon" variant="secondary" title="Zoom in" aria-label="Zoom in" onClick={zoomIn} disabled={zoom > 1} className="rounded-full bg-card/90 shadow"><ZoomIn /></Button>
+            <Button size="icon" variant="secondary" title="Zoom out" aria-label="Zoom out" onClick={resetView} disabled={zoom <= 1} className="rounded-full bg-card/90 shadow"><ZoomOut /></Button>
             <Button size="icon" variant="secondary" title="Full screen" aria-label="Full screen" onClick={() => { resetView(); setFullscreen(true); }} className="rounded-full bg-card/90 shadow"><Maximize2 /></Button>
           </div>
           {zoom > 1 && (
@@ -194,8 +167,8 @@ export function ProductGallery({ images, name, emoji, color }: GalleryProps) {
           <div className="flex shrink-0 items-center justify-between p-3 sm:p-4">
             <span className="text-sm font-bold text-primary-foreground">{index + 1} / {images.length}</span>
             <div className="flex gap-2">
-              <Button size="icon" variant="secondary" title="Zoom in" aria-label="Zoom in" onClick={() => applyZoom(zoom + 0.5)} className="rounded-full bg-card text-foreground"><ZoomIn /></Button>
-              <Button size="icon" variant="secondary" title="Zoom out" aria-label="Zoom out" onClick={() => applyZoom(zoom - 0.5)} disabled={zoom <= 1} className="rounded-full bg-card text-foreground"><ZoomOut /></Button>
+              <Button size="icon" variant="secondary" title="Zoom in" aria-label="Zoom in" onClick={zoomIn} disabled={zoom > 1} className="rounded-full bg-card text-foreground"><ZoomIn /></Button>
+              <Button size="icon" variant="secondary" title="Zoom out" aria-label="Zoom out" onClick={resetView} disabled={zoom <= 1} className="rounded-full bg-card text-foreground"><ZoomOut /></Button>
               <Button size="icon" variant="secondary" title="Close" aria-label="Close" onClick={() => { setFullscreen(false); resetView(); }} className="rounded-full bg-card text-foreground"><X /></Button>
             </div>
           </div>
