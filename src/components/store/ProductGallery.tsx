@@ -156,7 +156,7 @@ export function ProductGallery({ images, name, emoji, color }: GalleryProps) {
         <div className="mt-3 flex gap-2 overflow-x-auto pb-1">
           {images.map((src, i) => (
             <Button key={`${src}-${i}`} size="icon" variant="ghost" title={`Photo ${i + 1}`} aria-label={`Photo ${i + 1}`} aria-pressed={i === index} onClick={() => { setIndex(i); resetView(); }} className={cn("h-16 w-16 shrink-0 overflow-hidden rounded border-2 p-0", i === index ? "border-primary" : "border-transparent")}>
-              <img src={src} alt="" className="h-full w-full object-contain" />
+              <img src={src} alt={`${name} — photo ${i + 1}`} className="h-full w-full object-contain" />
             </Button>
           ))}
         </div>

@@ -27,3 +27,10 @@ Open:
 - [ ] Admin: products (with image upload), coupons, delivery and COD settings
 - [ ] Full end-to-end test on desktop and mobile
 - [ ] Waiting on the user: Safepay keys
+
+## Current SEO fixes
+- [x] Correct store heading, gallery photo descriptions and duplicate privacy description.
+- [x] Add factual Product structured data and Educational Toys page linked from home.
+- [ ] Sitemap-only request: blocked by required per-route markers in protected files; no central sitemap configuration exists. Do not edit protected routes.
+- [x] Preview verification: store heading/category link, educational page, one privacy description, product markup and gallery alt text on two products, and Google tag. Build OK.
+- [ ] Complete Google verification and sitemap submission: connection linked, tag prepared; blocked by missing sitemap and live publication (repository rules forbid agent publishing).

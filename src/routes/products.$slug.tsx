@@ -16,13 +16,33 @@ export const Route = createFileRoute("/products/$slug")({
   loader: async ({ context, params }) => {
     const p = await context.queryClient.ensureQueryData(productQuery(params.slug));
     if (!p) throw notFound();
-    return { name: p.name, description: p.description };
+    return p;
   },
   head: ({ loaderData }) => {
     if (!loaderData) return { meta: [{ title: "Toy not found — Play Town" }, { name: "robots", content: "noindex" }] };
     const t = `${loaderData.name} — Play Town`;
     const summary = loaderData.description.replace(/[#*•\n]/g, " ").replace(/\s+/g, " ").trim().slice(0, 160) || `${loaderData.name}, available at Play Town.`;
-    return { meta: [{ title: t }, { name: "description", content: summary }, { property: "og:title", content: t }, { property: "og:description", content: summary }, { property: "og:type", content: "product" }, { name: "twitter:card", content: "summary" }] };
+    const productUrl = `https://playtown.pk/products/${encodeURIComponent(loaderData.slug)}`;
+    const structuredData = {
+      "@context": "https://schema.org",
+      "@type": "Product",
+      name: loaderData.name,
+      description: loaderData.description,
+      sku: loaderData.sku,
+      ...(loaderData.brand ? { brand: { "@type": "Brand", name: loaderData.brand } } : {}),
+      image: loaderData.images.map((image) => new URL(image, "https://playtown.pk").href),
+      offers: {
+        "@type": "Offer",
+        url: productUrl,
+        priceCurrency: "PKR",
+        price: effectivePrice(loaderData),
+        availability: loaderData.stock_quantity > 0 ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
+      },
+      ...(loaderData.review_count > 0 && Number(loaderData.rating) >= 1 && Number(loaderData.rating) <= 5 ? {
+        aggregateRating: { "@type": "AggregateRating", ratingValue: Number(loaderData.rating), reviewCount: loaderData.review_count },
+      } : {}),
+    };
+    return { scripts: [{ type: "application/ld+json", children: JSON.stringify(structuredData).replace(/</g, "\\u003c") }], meta: [{ title: t }, { name: "description", content: summary }, { property: "og:title", content: t }, { property: "og:description", content: summary }, { property: "og:type", content: "product" }, { name: "twitter:card", content: "summary" }] };
   },
   notFoundComponent: () => (
     <div className="section text-center"><div className="text-6xl">🧸</div><h1 className="mt-2 text-3xl">Toy not found</h1><Link to="/shop" className="pill-btn pill-primary mt-5">Back to shop</Link></div>

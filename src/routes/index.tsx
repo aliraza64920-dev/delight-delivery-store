@@ -52,7 +52,7 @@ function Home() {
         <SectionHead title="Shop by Category" sub="Find exactly what they're into." />
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
           {CATEGORIES.map((c) => (
-            <Link key={c.name} to="/shop" search={{ category: c.name }} className={cn("flex flex-col gap-8 rounded-[var(--radius)] p-5 shadow-soft transition hover:-translate-y-1 hover:shadow-lift", c.bg)}>
+            <Link key={c.name} to={c.name === "Educational Toys" ? "/educational-toys" : "/shop"} search={c.name === "Educational Toys" ? {} : { category: c.name }} className={cn("flex flex-col gap-8 rounded-[var(--radius)] p-5 shadow-soft transition hover:-translate-y-1 hover:shadow-lift", c.bg)}>
               <span className="text-3xl">{c.emoji}</span>
               <span><span className="font-bold">{c.name}</span><br /><span className="text-xs opacity-70">{counts(c.name)} products</span></span>
             </Link>

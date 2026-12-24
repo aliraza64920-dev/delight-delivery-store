@@ -100,7 +100,7 @@ export function ScrollHero() {
                     •&nbsp; {panel.kicker}
                   </span>
                   {index === 0 ? (
-                    <h1 className="max-w-[620px] text-[2rem] leading-[1.08] sm:text-5xl lg:text-6xl">{panel.title}</h1>
+                    <h1 className="max-w-[620px] text-[2rem] leading-[1.08] sm:text-5xl lg:text-6xl">Play Town — <span className="text-hotpink">Toys in Pakistan.</span></h1>
                   ) : (
                     <h2 className="max-w-[620px] text-[2rem] leading-[1.08] sm:text-5xl lg:text-6xl">{panel.title}</h2>
                   )}
