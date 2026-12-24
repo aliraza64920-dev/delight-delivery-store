@@ -1,10 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { ArrowDown, ArrowUp, Pencil, Plus, Power, Trash2, X } from "lucide-react";
-import { listAdminProducts, saveAdminProduct, setProductActive } from "@/lib/admin.functions";
+import { listAdminProducts, saveAdminProduct, setProductActive, prepareProductImageUpload } from "@/lib/admin.functions";
+import { supabase } from "@/integrations/supabase/client";
+import { PRODUCT_IMAGE_TYPES, validateProductImage } from "@/lib/product-image-upload";
 import { CATEGORIES } from "@/lib/format";
 
 export const Route = createFileRoute("/admin/products/")({
@@ -160,6 +162,29 @@ function ProductForm({ product, categories, onClose }: { product: Row | null; ca
   const [isFeatured, setIsFeatured] = useState(product?.is_featured ?? false);
   const [newImg, setNewImg] = useState("");
   const [err, setErr] = useState<string | null>(null);
+  const prepareUpload = useServerFn(prepareProductImageUpload);
+  const uploadInput = useRef<HTMLInputElement>(null);
+  const [replaceIndex, setReplaceIndex] = useState<number | null>(null);
+  const uploadMut = useMutation({
+    mutationFn: async ({ files, index }: { files: File[]; index: number | null }) => {
+      if (index === null && images.length + files.length > 20) throw new Error("A product can have up to 20 photos.");
+      for (const file of files) validateProductImage(file.type, file.size);
+      for (const file of files) {
+        const upload = await prepareUpload({ data: { type: file.type, size: file.size } });
+        const { error } = await supabase.storage.from("product-images").uploadToSignedUrl(upload.path, upload.token, file, { contentType: file.type });
+        if (error) throw new Error("Could not upload image. Please try again. Your original file has not been changed.");
+        setImages((current) => index === null ? [...current, upload.url] : current.map((src, i) => i === index ? upload.url : src));
+      }
+    },
+    onError: (e) => setErr(e instanceof Error ? e.message : "Could not upload image."),
+  });
+  const chooseUpload = (index: number | null) => {
+    setReplaceIndex(index);
+    if (uploadInput.current) {
+      uploadInput.current.multiple = index === null;
+      uploadInput.current.click();
+    }
+  };
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
 
   const mut = useMutation({
@@ -217,21 +242,29 @@ function ProductForm({ product, categories, onClose }: { product: Row | null; ca
               <div key={`${src}-${i}`} className="flex items-center gap-2 rounded-lg border p-2">
                 <img src={src} alt="" className="h-12 w-12 rounded object-cover" />
                 <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground">{src}</span>
-                <button type="button" aria-label="Move up" disabled={i === 0} onClick={() => move(i, -1)} className="p-1 disabled:opacity-30"><ArrowUp className="h-4 w-4" /></button>
-                <button type="button" aria-label="Move down" disabled={i === images.length - 1} onClick={() => move(i, 1)} className="p-1 disabled:opacity-30"><ArrowDown className="h-4 w-4" /></button>
-                <button type="button" aria-label="Remove photo" onClick={() => setImages(images.filter((_, j) => j !== i))} className="p-1 text-destructive"><Trash2 className="h-4 w-4" /></button>
+                <button type="button" disabled={uploadMut.isPending} onClick={() => chooseUpload(i)} className="text-xs disabled:opacity-30">Replace</button>
+                <button type="button" aria-label="Move up" disabled={uploadMut.isPending || i === 0} onClick={() => move(i, -1)} className="p-1 disabled:opacity-30"><ArrowUp className="h-4 w-4" /></button>
+                <button type="button" aria-label="Move down" disabled={uploadMut.isPending || i === images.length - 1} onClick={() => move(i, 1)} className="p-1 disabled:opacity-30"><ArrowDown className="h-4 w-4" /></button>
+                <button type="button" aria-label="Remove photo" disabled={uploadMut.isPending} onClick={() => setImages(images.filter((_, j) => j !== i))} className="p-1 text-destructive disabled:opacity-30"><Trash2 className="h-4 w-4" /></button>
               </div>
             ))}
           </div>
+          <input ref={uploadInput} type="file" aria-label="Upload product images" accept={Object.keys(PRODUCT_IMAGE_TYPES).join(",")} multiple hidden onChange={(e) => {
+            const files = Array.from(e.target.files ?? []);
+            e.target.value = "";
+            if (files.length) { setErr(null); uploadMut.mutate({ files, index: replaceIndex }); }
+          }} />
+          <button type="button" disabled={uploadMut.isPending || mut.isPending || images.length >= 20} onClick={() => chooseUpload(null)} className="pill-btn mt-2 border disabled:opacity-50">{uploadMut.isPending ? "Uploading…" : "Upload images"}</button>
+          <p className="mt-1 text-xs text-muted-foreground">Original files only · up to 50 MB each · Save product to apply photo changes.</p>
           <div className="mt-2 flex gap-2">
             <input aria-label="New image URL" placeholder="https://… image URL" className={field} value={newImg} onChange={(e) => setNewImg(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addImg(); } }} />
-            <button type="button" onClick={addImg} className="pill-btn shrink-0 border">Add photo</button>
+            <button type="button" disabled={uploadMut.isPending} onClick={addImg} className="pill-btn shrink-0 border">Add photo</button>
           </div>
         </div>
         {err && <p className="mt-3 text-sm text-destructive" role="alert">{err}</p>}
         <div className="mt-5 flex justify-end gap-2">
           <button type="button" onClick={onClose} className="pill-btn border">Cancel</button>
-          <button type="submit" disabled={mut.isPending} className="pill-btn pill-primary">{mut.isPending ? "Saving…" : "Save product"}</button>
+          <button type="submit" disabled={mut.isPending || uploadMut.isPending} className="pill-btn pill-primary">{mut.isPending ? "Saving…" : "Save product"}</button>
         </div>
       </form>
     </div>

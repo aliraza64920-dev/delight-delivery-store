@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { validateProductImage } from "./product-image-upload";
 
 const STATUSES = ["placed", "confirmed", "processing", "packed", "shipped", "out_for_delivery", "delivered", "cancelled"] as const;
 const PAY = ["pending", "paid", "refunded"] as const;
@@ -124,6 +125,20 @@ export const getDashboardStats = createServerFn({ method: "POST" })
   });
 
 // ---------- Products management (admin only) ----------
+export const prepareProductImageUpload = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => {
+    const input = z.object({ type: z.string(), size: z.number() }).parse(d);
+    return { extension: validateProductImage(input.type, input.size) };
+  })
+  .handler(async ({ data, context }) => {
+    const db = await adminDb(context as unknown as Ctx);
+    const path = `uploads/${crypto.randomUUID()}.${data.extension}`;
+    const { data: upload, error } = await db.storage.from("product-images").createSignedUploadUrl(path);
+    if (error || !upload) throw new Error("Could not prepare image upload. Please try again.");
+    return { path, token: upload.token, url: `https://playtown.pk/api/public/img/${path}` };
+  });
+
 const productInput = z.object({
   name: z.string().trim().min(1).max(200),
   sku: z.string().trim().min(1).max(60),
