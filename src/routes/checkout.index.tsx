@@ -164,7 +164,6 @@ function Page() {
     }
   };
 
-  const cityRates = config?.cities ?? [];
   const input = "mt-1 w-full rounded-xl border bg-background px-3 py-2.5 outline-none focus:ring-2 focus:ring-ring";
 
   return (
@@ -197,14 +196,7 @@ function Page() {
               <Field label="Email" error={errors.email} full><input className={input} type="email" value={addr.email} onChange={set("email")} autoComplete="email" maxLength={200} /></Field>
               <Field label="Complete address" error={errors.address} full><textarea className={input} rows={3} value={addr.address} onChange={set("address")} placeholder="House #, street, area" maxLength={400} /></Field>
               <Field label="City" error={errors.city}>
-                {cityRates.length ? (
-                  <select className={input} value={addr.city} onChange={set("city")}>
-                    <option value="">Select city</option>
-                    {cityRates.map((c) => <option key={c.city} value={c.city} disabled={!c.available}>{c.city}{c.available ? "" : " (unavailable)"}</option>)}
-                  </select>
-                ) : (
-                  <input className={input} value={addr.city} onChange={set("city")} autoComplete="address-level2" maxLength={80} />
-                )}
+                <input className={input} value={addr.city} onChange={set("city")} autoComplete="address-level2" maxLength={80} />
               </Field>
               <Field label="Postal code (optional)" error={errors.postalCode}><input className={input} value={addr.postalCode} onChange={set("postalCode")} maxLength={10} /></Field>
               <Field label="Order notes (optional)" error={errors.notes} full><textarea className={input} rows={2} value={addr.notes} onChange={set("notes")} placeholder="Landmark, preferred delivery time…" maxLength={500} /></Field>
