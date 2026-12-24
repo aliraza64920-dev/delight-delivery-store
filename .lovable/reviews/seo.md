@@ -4,10 +4,6 @@
 
 | Finding | Level | State |
 | --- | --- | --- |
-| Homepage heading and gallery images need improvement | mid | fixed |
-| Create a dedicated Educational Toys landing page | low | fixed |
-| Duplicate meta descriptions on privacy page | low | fixed |
-| Product pages missing rich result markup | low | fixed |
 | Google Search Console isn't fully set up | mid | failing |
 | Add a sitemap | low | failing |
 | Social metadata is well-configured | low | passing |
@@ -30,3 +26,5 @@
 - Sitemap: no existing central configuration; required router-derived setup needs markers in protected routes. Owner's latest instruction forbids those edits, so no sitemap or route markers were added.
 - Google setup: verification and sitemap submission remain incomplete. The live verification tag and live sitemap are missing. Repository rules forbid agents from publishing; nothing was published.
 - Educational guidance is newly written general advice, not a guarantee of developmental outcomes.
+
+Approving this review does not override your instruction to leave protected files untouched, or the repository's publishing restrictions. Any work still requiring those changes will remain blocked and will not be marked fixed.
