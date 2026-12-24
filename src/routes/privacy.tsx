@@ -7,7 +7,6 @@ export const Route = createFileRoute("/privacy")({
       { title: "Privacy Policy — Play Town" },
       { name: "description", content: "How Play Town collects, uses and protects your personal information when you shop with us." },
       { property: "og:title", content: "Privacy Policy — Play Town" },
-      { name: "description", content: "How Play Town collects, uses and protects your personal information." },
       { property: "og:description", content: "How Play Town collects, uses and protects your personal information." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
