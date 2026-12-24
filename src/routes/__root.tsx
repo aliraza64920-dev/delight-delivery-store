@@ -60,6 +60,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "google-site-verification", content: "-CFYnh8bGtxb0YDqUdRskBi2obgXcXW_WRmTckjJuFI" },
+      { name: "google-site-verification", content: "s6BobRMk8lR3ygPeJK1TFFTx19Q8fCugEz9oj5DB-iU" },
       { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
       { title: "Play Town — Pakistan's Friendly Toy Store" },
       { name: "description", content: "Shop toys for every age with Cash on Delivery or secure card payment across Pakistan." },
