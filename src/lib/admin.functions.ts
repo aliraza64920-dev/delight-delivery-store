@@ -137,6 +137,7 @@ const productInput = z.object({
   stock_quantity: z.number().int().min(0).max(1_000_000),
   low_stock_threshold: z.number().int().min(0).max(100_000),
   images: z.array(z.string().trim().url().max(2000)).max(20),
+  is_featured: z.boolean(),
 }).refine((p) => p.sale_price == null || p.sale_price < p.price, { message: "Sale price must be lower than price" });
 
 const slugify = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 80) || "product";
@@ -145,7 +146,7 @@ export const listAdminProducts = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     const db = await adminDb(context as unknown as Ctx);
-    const { data, error } = await db.from("products").select("id,slug,name,sku,description,category,subcategory,brand,age_range,price,sale_price,stock_quantity,low_stock_threshold,images,is_active,updated_at").order("created_at", { ascending: false });
+    const { data, error } = await db.from("products").select("id,slug,name,sku,description,category,subcategory,brand,age_range,price,sale_price,stock_quantity,low_stock_threshold,images,is_active,is_featured,updated_at").order("created_at", { ascending: false });
     if (error) throw new Error("Could not load products");
     return data ?? [];
   });
@@ -158,6 +159,11 @@ export const saveAdminProduct = createServerFn({ method: "POST" })
     const p = { ...data.product, subcategory: data.product.subcategory || null, updated_at: new Date().toISOString() };
     const { data: dup } = await db.from("products").select("id").eq("sku", p.sku).neq("id", data.id ?? "00000000-0000-0000-0000-000000000000").limit(1);
     if (dup && dup.length) return { ok: false, error: "Another product already uses this SKU." };
+    if (p.is_featured) {
+      const { count, error } = await db.from("products").select("id", { count: "exact", head: true }).eq("is_featured", true).neq("id", data.id ?? "00000000-0000-0000-0000-000000000000");
+      if (error) return { ok: false, error: "Could not check the trending product limit." };
+      if ((count ?? 0) >= 8) return { ok: false, error: "Top 8 Trending Toys is full. Remove another trending product first." };
+    }
     if (data.id) {
       const { error } = await db.from("products").update(p).eq("id", data.id);
       if (error) return { ok: false, error: "Could not save product." };

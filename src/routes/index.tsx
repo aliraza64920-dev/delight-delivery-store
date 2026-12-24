@@ -31,7 +31,8 @@ const BUDGETS = [
 
 function Home() {
   const { data: products } = useSuspenseQuery(productsQuery());
-  const best = products.filter((p) => p.is_best_seller || p.is_featured).slice(0, 8);
+  const trending = products.filter((p) => p.is_featured).slice(0, 8);
+  const best = products.filter((p) => p.is_best_seller).slice(0, 8);
   const arrivals = products
     .filter((p) => p.is_new)
     .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
@@ -41,6 +42,11 @@ function Home() {
   return (
     <>
       <ScrollHero />
+
+      {trending.length > 0 && <section className="section">
+        <SectionHead title="Top 8 Trending Toys" sub="Handpicked favourites, chosen just for you." />
+        <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">{trending.map((p) => <ProductCard key={p.id} p={p} />)}</div>
+      </section>}
 
       <section className="section">
         <SectionHead title="Shop by Category" sub="Find exactly what they're into." />

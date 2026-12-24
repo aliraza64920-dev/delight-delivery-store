@@ -45,6 +45,7 @@ function AdminProducts() {
     () => [...new Set([...CATEGORIES.map((c) => c.name), ...data.map((p) => p.category)])],
     [data],
   );
+  const trendingCount = data.filter((p) => p.is_featured).length;
   const rows = useMemo(() => {
     const words = q.toLowerCase().split(/\s+/).filter(Boolean);
     return data.filter((p) => {
@@ -76,6 +77,7 @@ function AdminProducts() {
     <section>
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <h2 className="mr-auto text-2xl font-bold">Products <span className="text-base text-muted-foreground">({rows.length}/{data.length})</span></h2>
+        <span className="rounded-full bg-muted px-3 py-1 text-sm font-semibold">Trending: {trendingCount}/8</span>
         <button onClick={() => setEditing("new")} className="pill-btn pill-primary inline-flex items-center gap-1"><Plus className="h-4 w-4" />Add Product</button>
       </div>
       <div className="mb-4 grid gap-2 sm:grid-cols-4">
@@ -111,7 +113,7 @@ function AdminProducts() {
                     <td className="p-3">
                       <div className="flex items-center gap-3">
                         {p.images[0] ? <img src={p.images[0]} alt="" className="h-12 w-12 rounded-lg object-cover" loading="lazy" /> : <div className="h-12 w-12 rounded-lg bg-muted" />}
-                        <div><div className="font-semibold">{p.name}</div><div className="text-xs text-muted-foreground">{p.sku} · {p.images.length} photo(s)</div></div>
+                        <div><div className="font-semibold">{p.name}</div><div className="text-xs text-muted-foreground">{p.sku} · {p.images.length} photo(s)</div>{p.is_featured && <span className="mt-1 inline-block rounded-full bg-butter px-2 py-0.5 text-xs font-bold">Trending</span>}</div>
                       </div>
                     </td>
                     <td className="p-3">{p.category}{p.subcategory && <div className="text-xs text-muted-foreground">{p.subcategory}</div>}</td>
@@ -155,6 +157,7 @@ function ProductForm({ product, categories, onClose }: { product: Row | null; ca
     stock_quantity: product ? String(product.stock_quantity) : "0", low_stock_threshold: product ? String(product.low_stock_threshold) : "5",
   });
   const [images, setImages] = useState<string[]>(product?.images ?? []);
+  const [isFeatured, setIsFeatured] = useState(product?.is_featured ?? false);
   const [newImg, setNewImg] = useState("");
   const [err, setErr] = useState<string | null>(null);
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
@@ -168,12 +171,13 @@ function ProductForm({ product, categories, onClose }: { product: Row | null; ca
       if (sale != null && !(sale > 0 && sale < price)) throw new Error("Sale price must be above 0 and lower than price.");
       if (!Number.isInteger(stock) || stock < 0) throw new Error("Stock must be a whole number, 0 or more.");
       if (!Number.isInteger(low) || low < 0) throw new Error("Low stock level must be a whole number.");
-      return save({ data: { id: product?.id ?? null, product: { name: f.name, sku: f.sku, description: f.description, category: f.category, subcategory: f.subcategory || null, brand: f.brand, age_range: f.age_range, price, sale_price: sale, stock_quantity: stock, low_stock_threshold: low, images } } });
+      return save({ data: { id: product?.id ?? null, product: { name: f.name, sku: f.sku, description: f.description, category: f.category, subcategory: f.subcategory || null, brand: f.brand, age_range: f.age_range, price, sale_price: sale, stock_quantity: stock, low_stock_threshold: low, images, is_featured: isFeatured } } });
     },
     onSuccess: (r) => {
       if (!r.ok) { setErr(r.error); return; }
       toast.success(product ? "Product updated." : "Product added.");
       qc.invalidateQueries({ queryKey: ["admin-products"] });
+      qc.invalidateQueries({ queryKey: ["products"] });
       onClose();
     },
     onError: (e) => setErr(e instanceof Error ? e.message : "Could not save."),
@@ -205,6 +209,7 @@ function ProductForm({ product, categories, onClose }: { product: Row | null; ca
           <label className="text-sm font-medium sm:col-span-2">Age range<input className={field} value={f.age_range} onChange={set("age_range")} required /></label>
           <label className="text-sm font-medium sm:col-span-2">Description<textarea rows={6} className={field} value={f.description} onChange={set("description")} /></label>
         </div>
+        <label className="mt-4 flex items-center gap-2 text-sm font-medium"><input type="checkbox" className="h-4 w-4" checked={isFeatured} onChange={(e) => setIsFeatured(e.target.checked)} />Show in Top 8 Trending Toys</label>
         <div className="mt-4">
           <div className="mb-2 text-sm font-medium">Photos ({images.length}) — first photo is the main one</div>
           <div className="space-y-2">
