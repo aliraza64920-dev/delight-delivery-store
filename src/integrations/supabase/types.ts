@@ -186,6 +186,40 @@ export type Database = {
         }
         Relationships: []
       }
+      homepage_slides: {
+        Row: {
+          button_text: string
+          button_url: string
+          display_order: number
+          enabled: boolean
+          heading: string
+          id: string
+          image_url: string
+          subtitle: string
+        }
+        ComputedFields: never
+        Insert: {
+          button_text: string
+          button_url: string
+          display_order?: number
+          enabled?: boolean
+          heading: string
+          id?: string
+          image_url: string
+          subtitle?: string
+        }
+        Update: {
+          button_text?: string
+          button_url?: string
+          display_order?: number
+          enabled?: boolean
+          heading?: string
+          id?: string
+          image_url?: string
+          subtitle?: string
+        }
+        Relationships: []
+      }
       newsletter_subscribers: {
         Row: {
           created_at: string

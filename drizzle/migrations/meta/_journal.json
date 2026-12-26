@@ -29,6 +29,13 @@
       "when": 1797455130888,
       "tag": "0003_restrict_newsletter_subscriber_inserts",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798289247061,
+      "tag": "0004_create_homepage_slides",
+      "breakpoints": true
     }
   ]
 }

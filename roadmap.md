@@ -35,3 +35,10 @@ Open:
 - [x] Preview verification: store heading/category link, educational page, one privacy description, product markup and gallery alt text on two products, and Google tag. Build OK.
 - [ ] Complete Google verification: linked account has required scopes, but Google returns no properties. Current account's tag for https://playtown.lovable.app/ prepared while preserving the previous tag; blocked until live publication (repository rules forbid agent publishing).
 - [ ] Submit sitemap if available: https://playtown.lovable.app/sitemap.xml returns 404; protected-file restriction remains in force.
+
+## Homepage Slider Management
+- [x] Apply owner-approved §3.1 exception and private-image delivery restrictions.
+- [ ] Create the dedicated slides table, minimum access policies, and three existing slides.
+- [ ] Add admin slide editing, uploads, preview, ordering, enable/disable, add and delete.
+- [ ] Connect the existing scroll hero and restrict banner image delivery.
+- [ ] Verify, review and commit the feature; open an owner-review PR if a GitHub connection is available.
