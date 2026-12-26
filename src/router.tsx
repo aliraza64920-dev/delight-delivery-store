@@ -9,6 +9,15 @@ export const getRouter = () => {
     routeTree,
     context: { queryClient },
     scrollRestoration: true,
+    scrollRestorationBehavior: "instant",
+    defaultViewTransition: {
+      types: ({ fromLocation, toLocation }) => {
+        const isCatalog = (path: string) => path === "/" || path === "/shop" || path === "/educational-toys" || path === "/wishlist" || path.startsWith("/products/");
+        return fromLocation && isCatalog(fromLocation.pathname) && isCatalog(toLocation.pathname)
+          && (fromLocation.pathname.startsWith("/products/") || toLocation.pathname.startsWith("/products/"))
+          ? ["product-navigation"] : false;
+      },
+    },
     defaultPreloadStaleTime: 0,
   });
 
